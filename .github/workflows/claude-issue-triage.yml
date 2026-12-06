@@ -58,6 +58,14 @@ jobs:
                (`gh issue view ${{ github.event.issue.number }} --comments` para buscarlo y
                `gh issue comment ${{ github.event.issue.number }} --edit-last` si es el tuyo).
 
+            Formato: todo comentario que publiques debe estar en Markdown compatible con
+            GitHub (GFM): usa encabezados (`##`/`###`) para las secciones, listas con `-`,
+            `código en línea` para nombres de archivos/funciones/variables, bloques de código
+            con triple backtick y lenguaje (```js) para fragmentos, y negritas para énfasis.
+            Las referencias `archivo:línea` deben ir en backticks. No uses HTML salvo el
+            marcador `<!-- claude-triage -->`, y asegúrate de que el Markdown se renderice
+            bien (líneas en blanco entre bloques, bloques de código cerrados).
+
             Restricciones: no modifiques código, no crees ramas ni PRs, no cierres el issue.
           claude_args: >-
             --allowedTools "Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label list:*),Read,Grep,Glob"
