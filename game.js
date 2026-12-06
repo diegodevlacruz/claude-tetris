@@ -13,6 +13,7 @@ const COLORS = [
   '#e57373', // Z - red
   '#7986cb', // J - indigo
   '#ffb74d', // L - orange
+  '#b0bec5', // Nut - metallic grey
 ];
 
 const PIECES = [
@@ -24,7 +25,10 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[8,8,8],[8,-1,8],[8,8,8]],                 // Nut (-1 = hole: empty cell drawn as a circle)
 ];
+
+const NUT_CHANCE = 0.05; // probability that the next piece is the nut
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -47,7 +51,7 @@ function createBoard() {
 }
 
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const type = Math.random() < NUT_CHANCE ? 8 : Math.floor(Math.random() * 7) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -55,11 +59,11 @@ function randomPiece() {
 function collide(shape, ox, oy) {
   for (let r = 0; r < shape.length; r++) {
     for (let c = 0; c < shape[r].length; c++) {
-      if (!shape[r][c]) continue;
+      if (!(shape[r][c] > 0)) continue;
       const nx = ox + c;
       const ny = oy + r;
       if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
-      if (ny >= 0 && board[ny][nx]) return true;
+      if (ny >= 0 && board[ny][nx] > 0) return true;
     }
   }
   return false;
@@ -88,15 +92,19 @@ function tryRotate() {
 
 function merge() {
   for (let r = 0; r < current.shape.length; r++)
-    for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        board[current.y + r][current.x + c] = current.shape[r][c];
+    for (let c = 0; c < current.shape[r].length; c++) {
+      const v = current.shape[r][c];
+      const by = current.y + r, bx = current.x + c;
+      if (v > 0) board[by][bx] = v;
+      // hole marker only on empty cells; never overwrite an existing block
+      else if (v === -1 && by >= 0 && board[by][bx] === 0) board[by][bx] = -1;
+    }
 }
 
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
+    if (board[r].every(v => v > 0)) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -158,8 +166,18 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
+  if (colorIndex === -1) {
+    // nut hole: empty cell drawn as a circle
+    context.strokeStyle = COLORS[8];
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(x * size + size / 2, y * size + size / 2, size * 0.3, 0, Math.PI * 2);
+    context.stroke();
+    context.globalAlpha = 1;
+    return;
+  }
+  const color = COLORS[colorIndex];
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
   // highlight
